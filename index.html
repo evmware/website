@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVMware — Coming soon</title>
+<meta name="description" content="EVMware: EVM infrastructure you run yourself. RPC gateway, indexing, contracts and account abstraction. Coming soon.">
+<meta name="theme-color" content="#0a1422" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f5f9fe" media="(prefers-color-scheme: light)">
+<meta property="og:title" content="EVMware — Coming soon">
+<meta property="og:description" content="EVM infrastructure you run yourself.">
+<link rel="icon" type="image/svg+xml" href="assets/evmware-logo-light.svg">
+<style>
+  :root {
+    --bg: #0a1422;
+    --bg-2: #0f1e33;
+    --text-strong: #e8f1fc;
+    --text: #b9c9db;
+    --text-muted: #8298b0;
+    --accent: #a5cff5;
+    --accent-2: #75bdcd;
+    --line: rgba(165, 207, 245, 0.16);
+    --glass: rgba(15, 30, 51, 0.55);
+    --glass-border: rgba(165, 207, 245, 0.18);
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f5f9fe;
+      --bg-2: #e3f3ff;
+      --text-strong: #263d56;
+      --text: #344c68;
+      --text-muted: #647c96;
+      --accent: #496da8;
+      --accent-2: #347e92;
+      --line: rgba(73, 109, 168, 0.18);
+      --glass: rgba(255, 255, 255, 0.62);
+      --glass-border: rgba(73, 109, 168, 0.18);
+      color-scheme: light;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(1200px 800px at 70% 20%, var(--bg-2), var(--bg) 70%);
+    color: var(--text);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  canvas#sky, canvas#chain {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+  }
+  .page {
+    position: relative;
+    z-index: 1;
+    min-height: 100%;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(20px, 4vw, 48px);
+    pointer-events: none;
+  }
+  .page a, .page .card { pointer-events: auto; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .logo { height: 34px; width: auto; display: block; }
+  .logo-light { display: none; }
+  @media (prefers-color-scheme: light) {
+    .logo-dark { display: none; }
+    .logo-light { display: block; }
+  }
+  .pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--glass-border); background: var(--glass);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    font-size: 13px; color: var(--text); letter-spacing: 0.01em;
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); box-shadow: 0 0 0 0 var(--accent-2); animation: pulse 2s infinite; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(117, 189, 205, 0.55); }
+    70% { box-shadow: 0 0 0 10px rgba(117, 189, 205, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(117, 189, 205, 0); }
+  }
+  main { display: flex; align-items: center; padding-bottom: clamp(150px, 24vh, 240px); }
+  .card { max-width: 640px; }
+  .eyebrow {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--accent); margin: 0 0 18px;
+  }
+  h1 {
+    margin: 0; color: var(--text-strong);
+    font-size: clamp(38px, 6.4vw, 76px); line-height: 1.02; letter-spacing: -0.035em; font-weight: 650;
+  }
+  h1 .grad {
+    background: linear-gradient(100deg, #e3f3ff 0%, #a5cff5 40%, #75bdcd 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  @media (prefers-color-scheme: light) {
+    h1 .grad { background: linear-gradient(100deg, #304c7d 0%, #496da8 45%, #347e92 100%); -webkit-background-clip: text; background-clip: text; }
+  }
+  .lead { margin: 22px 0 0; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.6; color: var(--text); max-width: 54ch; }
+  .ticker {
+    margin-top: 34px; display: inline-flex; gap: 18px; align-items: baseline;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 13px; color: var(--text-muted);
+  }
+  .ticker b { color: var(--text-strong); font-weight: 600; }
+  footer { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; font-size: 13px; color: var(--text-muted); }
+  footer a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--line); }
+  footer a:hover, footer a:focus-visible { color: var(--text-strong); border-color: var(--accent); outline: none; }
+  @media (max-width: 640px) {
+    .ticker { flex-direction: column; gap: 4px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dot { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="chain" aria-hidden="true"></canvas>
+<div class="page">
+  <header>
+    <img class="logo logo-dark" src="assets/evmware-logo-title-dark.svg" alt="EVMware" width="160" height="61">
+    <img class="logo logo-light" src="assets/evmware-logo-title-light.svg" alt="EVMware" width="160" height="61">
+  </header>
+
+  <main>
+    <section class="card">
+      <p class="eyebrow">Coming soon</p>
+      <h1>EVM infrastructure<br><span class="grad">you run yourself.</span></h1>
+      <p class="lead">An RPC gateway, indexing, smart contracts and account abstraction for teams that own their platform. Self-hosted, open source, on your own chains and keys.</p>
+      <div class="ticker" aria-live="off">
+        <span>block <b id="t-block">#0</b></span>
+        <span>txs <b id="t-txs">0</b></span>
+        <span>hash <b id="t-hash">0x0000…0000</b></span>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>© 2026 Sensifai. All rights reserved.</span>
+    <a href="https://github.com/evmware" rel="noopener">github.com/evmware</a>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const canvas = document.getElementById("chain");
+  const ctx = canvas.getContext("2d");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const lightScheme = matchMedia("(prefers-color-scheme: light)");
+  const tBlock = document.getElementById("t-block");
+  const tTxs = document.getElementById("t-txs");
+  const tHash = document.getElementById("t-hash");
+
+  let W = 0, H = 0, DPR = 1;
+  let palette;
+  const mouse = { x: -9999, y: -9999 };
+
+  function setPalette() {
+    palette = lightScheme.matches ? {
+      node: "73,109,168", link: "73,109,168", tx: "52,126,146",
+      top: ["#f4fcff", "#d7f0ff"], left: ["#d7f0ff", "#9dc8f3"], right: ["#9dc8f3", "#729bda"],
+      edge: "rgba(48,76,125,0.35)", chain: "rgba(73,109,168,0.45)", label: "rgba(52,76,104,0.85)", glow: "113,159,223",
+    } : {
+      node: "165,207,245", link: "165,207,245", tx: "117,189,205",
+      top: ["#f4fcff", "#d7f0ff"], left: ["#d7f0ff", "#9dc8f3"], right: ["#9dc8f3", "#729bda"],
+      edge: "rgba(10,20,34,0.35)", chain: "rgba(165,207,245,0.55)", label: "rgba(232,241,252,0.8)", glow: "165,207,245",
+    };
+  }
+
+  // ---------- network of nodes (validators / peers) ----------
+  let nodes = [];
+  function makeNodes() {
+    const count = Math.round(Math.min(110, Math.max(40, (W * H) / 16000)));
+    nodes = Array.from({ length: count }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      vx: (Math.random() - 0.5) * 0.18, vy: (Math.random() - 0.5) * 0.18,
+      r: Math.random() * 1.6 + 0.8, phase: Math.random() * Math.PI * 2,
+    }));
+  }
+
+  // ---------- the chain of blocks ----------
+  const hex = "0123456789abcdef";
+  const randHash = () => "0x" + Array.from({ length: 64 }, () => hex[(Math.random() * 16) | 0]).join("");
+  let blocks = [];
+  let height = 18234560 + ((Math.random() * 900) | 0);
+  let spacing = 150, size = 34, laneY = 0;
+  const BLOCK_EVERY = 3200; // ms, like a fast L2
+  let lastBlockAt = 0;
+
+  function layout() {
+    size = Math.max(22, Math.min(40, W / 42));
+    spacing = size * 4.2;
+    laneY = H - Math.max(150, Math.min(210, H * 0.22));
+  }
+  function seedBlocks() {
+    blocks = [];
+    const n = Math.ceil(W / spacing) + 2;
+    for (let i = n; i > 0; i--) {
+      blocks.push({ x: W * 0.92 - i * spacing, n: height - i, hash: randHash(), txs: 40 + ((Math.random() * 180) | 0), born: -1e9, fill: 1 });
+    }
+  }
+  function mineBlock(now) {
+    height += 1;
+    const txs = pending.length + 20 + ((Math.random() * 160) | 0);
+    const last = blocks[blocks.length - 1];
+    const b = { x: last ? Math.max(last.x + spacing, W * 0.92 - spacing * 0.02) : W * 0.92, n: height, hash: randHash(), txs, born: now, fill: 0 };
+    blocks.push(b);
+    tBlock.textContent = "#" + height.toLocaleString("en-US");
+    tTxs.textContent = String(txs);
+    tHash.textContent = b.hash.slice(0, 6) + "…" + b.hash.slice(-4);
+    pending.length = 0;
+  }
+
+  // ---------- pending transactions flying into the next block ----------
+  const pending = [];
+  function spawnTx() {
+    if (!nodes.length) return;
+    const from = nodes[(Math.random() * nodes.length) | 0];
+    pending.push({ x: from.x, y: from.y, t: 0, sx: from.x, sy: from.y, speed: 0.004 + Math.random() * 0.006 });
+  }
+
+  function laneYAt(x, now) {
+    return laneY + Math.sin(x * 0.006 + now * 0.0004) * (size * 0.5);
+  }
+
+  function drawCube(cx, cy, s, alpha, glow) {
+    // isometric cube: top, left, right faces
+    const h = s * 0.58;
+    const top = [[cx, cy - s], [cx + s, cy - s + h], [cx, cy - s + 2 * h], [cx - s, cy - s + h]];
+    const left = [[cx - s, cy - s + h], [cx, cy - s + 2 * h], [cx, cy + 2 * h - s + s], [cx - s, cy + h]];
+    const right = [[cx + s, cy - s + h], [cx, cy - s + 2 * h], [cx, cy + 2 * h - s + s], [cx + s, cy + h]];
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    if (glow > 0) {
+      ctx.shadowColor = `rgba(${palette.glow},${0.75 * glow})`;
+      ctx.shadowBlur = 40 * glow;
+    }
+    const face = (pts, cols, x0, y0, x1, y1) => {
+      const g = ctx.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+      ctx.closePath();
+      ctx.fillStyle = g; ctx.fill();
+      ctx.strokeStyle = palette.edge; ctx.lineWidth = 1; ctx.stroke();
+    };
+    face(left, palette.left, cx - s, cy, cx, cy + h);
+    face(right, palette.right, cx, cy, cx + s, cy + h);
+    ctx.shadowBlur = 0;
+    face(top, palette.top, cx, cy - s, cx, cy - s + 2 * h);
+    ctx.restore();
+  }
+
+  let lastFrame = 0;
+  function frame(now) {
+    const dt = lastFrame ? Math.min(250, now - lastFrame) : 16;
+    lastFrame = now;
+    ctx.clearRect(0, 0, W, H);
+    const still = reduceMotion.matches;
+
+    // nodes and their links
+    for (const p of nodes) {
+      if (!still) {
+        p.x += p.vx; p.y += p.vy;
+        if (p.x < -20) p.x = W + 20; if (p.x > W + 20) p.x = -20;
+        if (p.y < -20) p.y = H + 20; if (p.y > H + 20) p.y = -20;
+      }
+    }
+    const maxD = Math.min(170, Math.max(110, W / 9));
+    for (let i = 0; i < nodes.length; i++) {
+      const a = nodes[i];
+      for (let j = i + 1; j < nodes.length; j++) {
+        const b = nodes[j];
+        const dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+        if (d2 < maxD * maxD) {
+          const o = (1 - Math.sqrt(d2) / maxD) * 0.22;
+          ctx.strokeStyle = `rgba(${palette.link},${o})`;
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        }
+      }
+    }
+    for (const p of nodes) {
+      const md = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+      const near = md < 160 ? 1 - md / 160 : 0;
+      const tw = 0.45 + 0.35 * Math.sin(now * 0.0015 + p.phase);
+      ctx.fillStyle = `rgba(${palette.node},${Math.min(1, tw + near * 0.6)})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + near * 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // blocks drift left along a gentle wave
+    // one spacing per block interval, so blocks keep their distance
+    if (!still) { const step = (spacing / BLOCK_EVERY) * dt; for (const b of blocks) b.x -= step; }
+    blocks = blocks.filter((b) => b.x > -spacing * 2);
+
+    // the chain links between blocks
+    ctx.strokeStyle = palette.chain;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.lineDashOffset = still ? 0 : -now * 0.02;
+    ctx.beginPath();
+    blocks.forEach((b, i) => {
+      const y = laneYAt(b.x, now) + size * 0.2;
+      i ? ctx.lineTo(b.x, y) : ctx.moveTo(b.x, y);
+    });
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // pending transactions fly to the head of the chain
+    const head = blocks[blocks.length - 1];
+    if (head) {
+      const hx = head.x + spacing, hy = laneYAt(head.x + spacing, now);
+      for (const tx of pending) {
+        if (!still) tx.t = Math.min(1, tx.t + tx.speed);
+        const e = 1 - Math.pow(1 - tx.t, 3);
+        const cx = tx.sx + (hx - tx.sx) * 0.5, cy = Math.min(tx.sy, hy) - 80;
+        const x = (1 - e) * (1 - e) * tx.sx + 2 * (1 - e) * e * cx + e * e * hx;
+        const y = (1 - e) * (1 - e) * tx.sy + 2 * (1 - e) * e * cy + e * e * hy;
+        ctx.fillStyle = `rgba(${palette.tx},${0.35 + 0.6 * (1 - e)})`;
+        ctx.beginPath(); ctx.arc(x, y, 2.2, 0, Math.PI * 2); ctx.fill();
+      }
+      // the next block, still being filled
+      const fillPulse = 0.5 + 0.5 * Math.sin(now * 0.004);
+      ctx.save();
+      ctx.globalAlpha = 0.35 + 0.25 * fillPulse;
+      ctx.strokeStyle = `rgba(${palette.glow},0.9)`;
+      ctx.setLineDash([4, 5]);
+      ctx.beginPath();
+      const s = size, h = s * 0.58, cy = hy;
+      ctx.moveTo(hx, cy - s); ctx.lineTo(hx + s, cy - s + h); ctx.lineTo(hx + s, cy + h);
+      ctx.lineTo(hx, cy + 2 * h - s + s); ctx.lineTo(hx - s, cy + h); ctx.lineTo(hx - s, cy - s + h); ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // the blocks themselves, newest glowing
+    ctx.font = `600 ${Math.max(10, size * 0.32)}px ui-monospace, "SF Mono", Menlo, monospace`;
+    ctx.textAlign = "center";
+    for (const b of blocks) {
+      const age = now - b.born;
+      const glow = age < 1600 ? 1 - age / 1600 : 0;
+      const enter = age < 500 ? age / 500 : 1;
+      const y = laneYAt(b.x, now) - (1 - enter) * 30;
+      const edgeFade = Math.min(1, Math.max(0, b.x / (spacing * 1.5)));
+      drawCube(b.x, y, size * (0.85 + 0.15 * enter), enter * edgeFade, glow);
+      ctx.fillStyle = palette.label;
+      ctx.globalAlpha = edgeFade * enter;
+      ctx.fillText("#" + b.n.toLocaleString("en-US"), b.x, y + size * 1.55);
+      ctx.globalAlpha = edgeFade * enter * 0.6;
+      ctx.fillText(b.hash.slice(0, 6) + "…" + b.hash.slice(-4), b.x, y + size * 1.95);
+      ctx.globalAlpha = 1;
+    }
+
+    if (!still) {
+      if (Math.random() < 0.25) spawnTx();
+      // a block is added only once the head has moved a full spacing, so blocks never overlap
+      const headNow = blocks[blocks.length - 1];
+      if (!headNow || headNow.x <= W * 0.92 - spacing) { lastBlockAt = now; mineBlock(now); }
+      requestAnimationFrame(frame);
+    }
+  }
+
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    layout(); makeNodes(); seedBlocks();
+    if (reduceMotion.matches) frame(performance.now());
+  }
+
+  function start() {
+    setPalette();
+    resize();
+    mineBlock(performance.now());
+    if (!reduceMotion.matches) requestAnimationFrame(frame);
+    else frame(performance.now());
+  }
+
+  let resizeTimer;
+  window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(resize, 120); });
+  window.addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
+  window.addEventListener("pointerleave", () => { mouse.x = mouse.y = -9999; });
+  lightScheme.addEventListener("change", () => { setPalette(); if (reduceMotion.matches) frame(performance.now()); });
+  reduceMotion.addEventListener("change", () => { if (!reduceMotion.matches) requestAnimationFrame(frame); else frame(performance.now()); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastBlockAt = performance.now(); lastFrame = 0; } });
+
+  start();
+})();
+</script>
+
+<script>
+// The sky behind the chain: twinkling stars with a slow drift, and aurora
+// ribbons drawn on a small canvas and scaled up, which blurs them for free.
+(() => {
+  "use strict";
+  const sky = document.getElementById("sky");
+  const ctx = sky.getContext("2d");
+  const aur = document.createElement("canvas");
+  const actx = aur.getContext("2d");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const light = matchMedia("(prefers-color-scheme: light)");
+  const SCALE = 6; // aurora drawn at 1/6 size
+  let W = 0, H = 0, DPR = 1, stars = [], running = false;
+
+  function colours() {
+    return light.matches
+      ? { star: "52,76,104", starMax: 0.35, ribbons: [[165, 207, 245, 0.55], [117, 189, 205, 0.4], [205, 229, 251, 0.6]] }
+      : { star: "232,241,252", starMax: 0.9, ribbons: [[81, 158, 175, 0.42], [113, 159, 223, 0.38], [165, 207, 245, 0.22]] };
+  }
+
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = window.innerWidth; H = window.innerHeight;
+    sky.width = Math.round(W * DPR); sky.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    aur.width = Math.ceil(W / SCALE); aur.height = Math.ceil(H / SCALE);
+    const n = Math.round(Math.min(260, (W * H) / 6000));
+    stars = Array.from({ length: n }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() < 0.08 ? 1.4 + Math.random() : 0.4 + Math.random() * 0.8,
+      tw: 0.6 + Math.random() * 1.8, ph: Math.random() * Math.PI * 2,
+      depth: 0.2 + Math.random() * 0.8,
+    }));
+    if (reduceMotion.matches) draw(performance.now());
+  }
+
+  function ribbons(now, c) {
+    const w = aur.width, h = aur.height;
+    actx.clearRect(0, 0, w, h);
+    actx.globalCompositeOperation = "lighter";
+    c.ribbons.forEach(([r, g, b, a], i) => {
+      const t = now * 0.00006 * (1 + i * 0.35) + i * 2.1;
+      const base = h * (0.18 + i * 0.13);
+      const amp = h * (0.08 + 0.03 * i);
+      const thick = h * (0.16 + 0.05 * Math.sin(t * 1.7 + i));
+      const grad = actx.createLinearGradient(0, base - thick, 0, base + thick);
+      grad.addColorStop(0, `rgba(${r},${g},${b},0)`);
+      grad.addColorStop(0.5, `rgba(${r},${g},${b},${a})`);
+      grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      actx.fillStyle = grad;
+      actx.beginPath();
+      const steps = 24;
+      for (let k = 0; k <= steps; k++) {
+        const x = (k / steps) * w;
+        const y = base + Math.sin(x * 0.02 + t * 3) * amp + Math.sin(x * 0.045 - t * 2) * amp * 0.4 - thick;
+        k ? actx.lineTo(x, y) : actx.moveTo(x, y);
+      }
+      for (let k = steps; k >= 0; k--) {
+        const x = (k / steps) * w;
+        const y = base + Math.sin(x * 0.02 + t * 3) * amp + Math.sin(x * 0.045 - t * 2) * amp * 0.4 + thick;
+        actx.lineTo(x, y);
+      }
+      actx.closePath();
+      actx.fill();
+    });
+    actx.globalCompositeOperation = "source-over";
+  }
+
+  function draw(now) {
+    const c = colours();
+    ctx.clearRect(0, 0, W, H);
+    ribbons(now, c);
+    ctx.save();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.globalAlpha = 0.85;
+    ctx.filter = "blur(28px)";
+    ctx.drawImage(aur, 0, 0, W, H);
+    ctx.filter = "none";
+    ctx.restore();
+    const still = reduceMotion.matches;
+    for (const s of stars) {
+      if (!still) { s.x -= 0.02 * s.depth; if (s.x < -2) s.x = W + 2; }
+      const a = c.starMax * (0.35 + 0.65 * (0.5 + 0.5 * Math.sin(now * 0.001 * s.tw + s.ph))) * s.depth;
+      ctx.fillStyle = `rgba(${c.star},${a})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      if (s.r > 1.4 && !light.matches) {
+        ctx.strokeStyle = `rgba(${c.star},${a * 0.35})`;
+        ctx.lineWidth = 0.6;
+        ctx.beginPath();
+        ctx.moveTo(s.x - s.r * 3, s.y); ctx.lineTo(s.x + s.r * 3, s.y);
+        ctx.moveTo(s.x, s.y - s.r * 3); ctx.lineTo(s.x, s.y + s.r * 3);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function loop(now) {
+    if (reduceMotion.matches) { running = false; draw(now); return; }
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+  function start() {
+    if (running || reduceMotion.matches) { draw(performance.now()); return; }
+    running = true; requestAnimationFrame(loop);
+  }
+
+  let t;
+  window.addEventListener("resize", () => { clearTimeout(t); t = setTimeout(resize, 120); });
+  light.addEventListener("change", () => draw(performance.now()));
+  reduceMotion.addEventListener("change", start);
+  resize();
+  start();
+})();
+</script>
+</body>
+</html>
